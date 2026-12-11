@@ -13,41 +13,94 @@ st.set_page_config(
     layout="wide",
 )
 
-# 2. Injeksi CSS Lengkap (Sembunyikan Header, Footer, Watermark, & Menu Streamlit)
+# 2. Tampilan sederhana + kaca. Menu Streamlit tetap disembunyikan.
 hide_streamlit_style = """
     <style>
-    /* Sembunyikan Header, Footer, & Menu Titik Tiga Bawaan */
     #MainMenu {visibility: hidden !important; display: none !important;}
     header {visibility: hidden !important; display: none !important;}
     footer {visibility: hidden !important; display: none !important;}
     footer[data-testid="stFooter"] {display: none !important; visibility: hidden !important;}
     .stDeployButton {display: none !important;}
-    
-    /* Sembunyikan Toolbar & Status Widget */
     div[data-testid="stToolbar"] {visibility: hidden !important; height: 0px !important;}
     div[data-testid="stDecoration"] {visibility: hidden !important; width: 0px !important; height: 0px !important;}
     div[data-testid="stStatusWidget"] {visibility: hidden !important; display: none !important;}
-    
-    /* Sembunyikan "Hosted with Streamlit" & Badge Kanan Bawah */
     .stApp > footer {display: none !important; visibility: hidden !important;}
     [data-testid="stAppViewBlockContainer"] + div {display: none !important;}
     div[class*="viewerBadge"] {display: none !important;}
     div[class*="stAppViewerBadges"] {display: none !important;}
     iframe[title="Streamlit App Viewer"] {display: none !important;}
-    
-    /* Optimasi Jarak Layar */
+
+    .stApp {
+        background:
+            radial-gradient(820px 420px at 0% -10%, rgba(126, 176, 255, 0.45), transparent 60%),
+            radial-gradient(720px 420px at 100% 0%, rgba(255, 196, 150, 0.38), transparent 55%),
+            linear-gradient(165deg, #eef3fb 0%, #f8f5f2 48%, #e8eef8 100%);
+        color: #1c2430;
+    }
     .block-container {
-        padding-top: 1rem;
-        padding-bottom: 1rem;
+        padding-top: 1.4rem;
+        padding-bottom: 2rem;
+        max-width: 1080px;
+    }
+    h1 {
+        letter-spacing: -0.03em;
+        font-size: 1.8rem !important;
+        margin-bottom: 0.15rem;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: rgba(255, 255, 255, 0.46) !important;
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.72) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 12px 32px rgba(40, 60, 90, 0.08);
+        padding: 0.4rem 0.2rem 0.2rem;
+    }
+    div[data-testid="stMetric"],
+    div[data-testid="stExpander"],
+    div[data-testid="stAlert"] {
+        background: rgba(255, 255, 255, 0.5) !important;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.75) !important;
+        border-radius: 16px !important;
+    }
+    div[data-testid="stMetric"] {
+        padding: 0.7rem 0.9rem;
+        box-shadow: 0 8px 22px rgba(40, 60, 90, 0.06);
+    }
+    div[data-baseweb="select"] > div,
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stDateInput"] > div > div {
+        background: rgba(255, 255, 255, 0.62) !important;
+        border-radius: 12px !important;
+    }
+    .stButton > button {
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        background: rgba(255, 255, 255, 0.5);
+        backdrop-filter: blur(12px);
+        font-weight: 650;
+        min-height: 2.7rem;
+    }
+    .stButton > button[kind="primary"] {
+        background: rgba(27, 74, 122, 0.9);
+        color: white;
+        border-color: transparent;
+    }
+    div[data-testid="stDataFrame"] {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        background: rgba(255, 255, 255, 0.4);
     }
     </style>
 """
 st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
-st.title("🚀 Alfastore - LOV Container & Detail PO")
-st.write(
-    "Aplikasi untuk mengecek daftar faktur, ringkasan kontainer (LOV Container),"
-    " serta detail item per kontainer."
+st.title("Alfastore — LOV Container")
+st.caption(
+    "1. Pilih toko dan tanggal.  2. Muat faktur.  3. Pilih nomor faktur untuk melihat kontainer."
 )
 
 # Kamus / Dictionary Store ID dan Nama Toko
@@ -72,37 +125,31 @@ STORE_OPTIONS = {
     "M1Y5": "M1Y5 - BALESONO TLA",
 }
 
-# =========================================================
-# FORM INPUT TOKO & TANGGAL DI HALAMAN UTAMA
-# =========================================================
-st.markdown("---")
-st.subheader("🏪 Pilih Toko & Parameter Input")
+with st.container(border=True):
+    col_input1, col_input2, col_input3 = st.columns([2, 1, 1])
 
-col_input1, col_input2, col_input3 = st.columns([2, 1, 1])
+    with col_input1:
+        selected_store_label = st.selectbox(
+            "Toko",
+            options=list(STORE_OPTIONS.values()),
+            index=8,  # Default M888 KACANGAN TULUNGAGUNG
+        )
 
-with col_input1:
-    selected_store_label = st.selectbox(
-        "Pilih Toko (Store ID):",
-        options=list(STORE_OPTIONS.values()),
-        index=8,  # Default M888 KACANGAN TULUNGAGUNG
-    )
+    with col_input2:
+        selected_date = st.date_input(
+            "Tanggal", value=datetime.date.today()
+        )
 
-with col_input2:
-    selected_date = st.date_input(
-        "Pilih Tanggal:", value=datetime.date.today()
-    )
+    with col_input3:
+        filter_val = st.text_input(
+            "Filter", value="", help="Nilai filter jika ada", placeholder="Opsional"
+        )
 
-with col_input3:
-    filter_val = st.text_input(
-        "Filter (Opsional):", value="", help="Nilai filter jika ada"
-    )
+    btn_load = st.button("Muat daftar faktur", type="primary", use_container_width=True)
 
 # Mengambil Kode Store ID (4 karakter pertama) dan Format Tanggal
 store_id = selected_store_label.split(" - ")[0]
 date_str = selected_date.strftime("%Y-%m-%d")
-
-# Tombol Muat Daftar Faktur
-btn_load = st.button("🔄 Muat Daftar Faktur", use_container_width=True)
 
 # Endpoint API
 endpoint_list = "/prd/api/lpb/tablet/lpb/get_faktur/"
@@ -229,21 +276,21 @@ if btn_load:
 
                 if isinstance(items, list) and len(items) > 0:
                     st.success(
-                        f"Berhasil mengambil daftar faktur untuk Store: **{selected_store_label}** (Tanggal: {date_str})"
+                        f"Daftar faktur siap. Toko: **{selected_store_label}** · Tanggal: {date_str}"
                     )
                     st.session_state["faktur_items"] = items
                     st.session_state["store_id"] = store_id
                     st.session_state["store_label"] = selected_store_label
                 else:
                     st.warning(
-                        "⚠️ Data kosong dari server untuk toko dan tanggal ini."
+                        "Data kosong dari server untuk toko dan tanggal ini."
                     )
                     if "faktur_items" in st.session_state:
                         del st.session_state["faktur_items"]
 
             elif response.status_code == 204:
                 st.warning(
-                    "⚠️ Tidak ada data faktur / LOV Container yang ditemukan untuk toko dan tanggal ini (Status 204)."
+                    "Tidak ada faktur untuk toko dan tanggal ini."
                 )
                 if "faktur_items" in st.session_state:
                     del st.session_state["faktur_items"]
@@ -262,9 +309,6 @@ if "faktur_items" in st.session_state:
     current_store = st.session_state["store_id"]
     current_label = st.session_state.get("store_label", current_store)
 
-    st.markdown("---")
-    st.subheader(f"📋 PO Kiriman ({current_label})")
-
     df_list = pd.DataFrame(items)
 
     if "total_faktur" in df_list.columns:
@@ -272,16 +316,25 @@ if "faktur_items" in st.session_state:
             format_rupiah_murni
         )
 
-    st.dataframe(df_list, use_container_width=True, hide_index=True)
+    with st.container(border=True):
+        st.subheader(f"PO kiriman · {current_label}")
+        st.dataframe(df_list, use_container_width=True, hide_index=True)
 
-    st.markdown("---")
-    st.subheader("🔍 Lihat LOV Container & Isi PO")
+        list_faktur = [item.get("faktur") for item in items if "faktur" in item]
 
-    list_faktur = [item.get("faktur") for item in items if "faktur" in item]
+        if list_faktur:
+            pick_col, open_col = st.columns([3, 1])
+            with pick_col:
+                selected_faktur = st.selectbox("Nomor faktur", list_faktur)
+            with open_col:
+                st.markdown("<div style='height:1.7rem'></div>", unsafe_allow_html=True)
+                buka_lov = st.button("Buka isi", type="primary", use_container_width=True)
+        else:
+            selected_faktur = None
+            buka_lov = False
+            st.info("Tidak ada faktur yang tersedia untuk dipilih.")
 
     if list_faktur:
-        selected_faktur = st.selectbox("Pilih Nomor Faktur:", list_faktur)
-
         selected_row = next(
             (item for item in items if item.get("faktur") == selected_faktur),
             {},
@@ -289,7 +342,7 @@ if "faktur_items" in st.session_state:
         raw_total_faktur = selected_row.get("total_faktur", 0)
         formatted_total_rp = format_rupiah_murni(raw_total_faktur)
 
-        if st.button("👁️ Buka LOV Container / Lihat Isi"):
+        if buka_lov:
             detail_url = f"https://app.alfastore.co.id{endpoint_detail}"
             detail_params = {
                 "storeId": current_store,
@@ -326,7 +379,7 @@ if "faktur_items" in st.session_state:
                             st.info("Detail data kosong.")
                     elif det_response.status_code == 204:
                         st.warning(
-                            "⚠️ Detail data faktur ini kosong (Status 204)."
+                            "Detail data faktur ini kosong."
                         )
                     else:
                         st.error(
@@ -343,19 +396,17 @@ if "faktur_items" in st.session_state:
             df_detail = st.session_state["df_detail"]
             formatted_total_rp = st.session_state["formatted_total_rp"]
 
-            st.success(
-                f"Berhasil memuat LOV Container untuk PO: **{selected_faktur}**"
-            )
+            st.success(f"Isi PO **{selected_faktur}** sudah dimuat.")
 
             col_m1, col_m2, col_m3 = st.columns(3)
-            col_m1.metric("Total Jenis Item", f"{len(df_detail)} PLU")
-            col_m2.metric("Total Faktur", formatted_total_rp)
+            col_m1.metric("Jenis item", f"{len(df_detail)} PLU")
+            col_m2.metric("Total faktur", formatted_total_rp)
 
             if "kontainer" in df_detail.columns:
                 total_knt = len(df_detail["kontainer"].dropna().unique())
-                col_m3.metric("Total Kontainer", f"{total_knt} Kontainer")
+                col_m3.metric("Kontainer", f"{total_knt}")
             else:
-                col_m3.metric("Total Kontainer", "-")
+                col_m3.metric("Kontainer", "-")
 
             # Hitung ringkasan LOV terlebih dahulu agar bisa ikut di-export ke Excel
             lov_summary = pd.DataFrame()
@@ -379,7 +430,6 @@ if "faktur_items" in st.session_state:
                 )
                 lov_summary.columns = ["Container", "Item", "Qty"]
 
-            # --- TOMBOL DOWNLOAD EXCEL ---
             excel_data = buat_excel_rapi(
                 df_summary=lov_summary,
                 df_detail=df_detail,
@@ -388,20 +438,17 @@ if "faktur_items" in st.session_state:
             )
 
             st.download_button(
-                label="📥 Download Laporan Excel (.xlsx)",
+                label="Unduh Excel",
                 data=excel_data,
                 file_name=f"LOV_{current_store}_{selected_faktur}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 use_container_width=True,
             )
 
-            st.markdown("---")
-
-            st.subheader("🔍 Cari Lokasi Kontainer Barang")
             search_query = st.text_input(
-                "🔎 Cari PLU atau Nama Barang (Descp):",
+                "Cari barang di PO ini",
                 value="",
-                placeholder="Ketik kode PLU atau nama barang (misal: Indomie)...",
+                placeholder="Kode PLU atau nama barang",
             )
 
             if search_query.strip():
@@ -420,72 +467,62 @@ if "faktur_items" in st.session_state:
                 df_search_res = df_detail[mask]
 
                 if not df_search_res.empty:
-                    st.success(
-                        f"Ditemukan **{len(df_search_res)}** item hasil pencarian:"
-                    )
+                    st.success(f"{len(df_search_res)} item ditemukan.")
                     st.dataframe(
                         df_search_res, use_container_width=True, hide_index=True
                     )
                 else:
                     st.warning(
-                        f"Barang dengan kata kunci **'{search_query}'** tidak ditemukan"
-                        " pada PO ini."
+                        f"'{search_query}' tidak ada di PO ini."
                     )
-                st.markdown("---")
 
             if "kontainer" in df_detail.columns and not lov_summary.empty:
-                st.subheader("📦 LOV CONTAINER (Ringkasan)")
-                st.dataframe(
-                    lov_summary, use_container_width=True, hide_index=True
+                tab_ringkas, tab_satu, tab_semua = st.tabs(
+                    ["Ringkasan", "Satu kontainer", "Semua kontainer"]
                 )
 
-                st.markdown("---")
-                st.subheader("🔍 Detail Item Per Kontainer (Dropdown / Filter)")
-
-                daftar_kontainer = lov_summary["Container"].tolist()
-                pilihan_kontainer = st.selectbox(
-                    "Pilih Kontainer Spesifik:", daftar_kontainer
-                )
-
-                if pilihan_kontainer:
-                    df_sub = df_detail[
-                        df_detail["kontainer"].astype(str)
-                        == str(pilihan_kontainer)
-                    ]
-                    st.info(
-                        f"Daftar Item dalam Kontainer: **{pilihan_kontainer}**"
-                        f" (Total: {len(df_sub)} item)"
-                    )
+                with tab_ringkas:
                     st.dataframe(
-                        df_sub, use_container_width=True, hide_index=True
+                        lov_summary, use_container_width=True, hide_index=True
                     )
 
-                st.markdown("---")
-                st.subheader("📂 Daftar Semua Kontainer (Kartu / Expander)")
-
-                for kontainer in daftar_kontainer:
-                    df_sub_exp = df_detail[
-                        df_detail["kontainer"].astype(str) == str(kontainer)
-                    ]
-                    jml_item = len(df_sub_exp)
-                    total_qty_sub = pd.to_numeric(
-                        df_sub_exp[qty_col], errors="coerce"
-                    ).sum()
-
-                    label_expander = (
-                        f"📦 Container: {kontainer}  |  Item: {jml_item}  |  Qty:"
-                        f" {total_qty_sub:,.0f}"
+                with tab_satu:
+                    daftar_kontainer = lov_summary["Container"].tolist()
+                    pilihan_kontainer = st.selectbox(
+                        "Kontainer", daftar_kontainer
                     )
 
-                    with st.expander(label_expander):
+                    if pilihan_kontainer:
+                        df_sub = df_detail[
+                            df_detail["kontainer"].astype(str)
+                            == str(pilihan_kontainer)
+                        ]
+                        st.caption(
+                            f"{pilihan_kontainer} · {len(df_sub)} item"
+                        )
                         st.dataframe(
-                            df_sub_exp, use_container_width=True, hide_index=True
+                            df_sub, use_container_width=True, hide_index=True
                         )
 
-    else:
-        st.info("Tidak ada faktur yang tersedia untuk dipilih.")
+                with tab_semua:
+                    daftar_kontainer = lov_summary["Container"].tolist()
+                    for kontainer in daftar_kontainer:
+                        df_sub_exp = df_detail[
+                            df_detail["kontainer"].astype(str) == str(kontainer)
+                        ]
+                        jml_item = len(df_sub_exp)
+                        total_qty_sub = pd.to_numeric(
+                            df_sub_exp[qty_col], errors="coerce"
+                        ).sum()
+
+                        label_expander = (
+                            f"{kontainer}  ·  {jml_item} item  ·  qty {total_qty_sub:,.0f}"
+                        )
+
+                        with st.expander(label_expander):
+                            st.dataframe(
+                                df_sub_exp, use_container_width=True, hide_index=True
+                            )
+
 else:
-    st.info(
-        "Silakan pilih Toko dan Tanggal di atas, lalu klik **Muat Daftar Faktur** terlebih"
-        " dahulu."
-    )
+    st.info("Pilih toko dan tanggal, lalu klik Muat daftar faktur.")
